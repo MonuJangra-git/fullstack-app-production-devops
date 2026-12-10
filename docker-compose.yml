@@ -16,6 +16,26 @@ services:
       - "127.0.0.1:5432:5432"
     networks:
       - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  db-migrate:
+    build:
+      context: .
+      dockerfile: artifacts/api-server/Dockerfile
+      target: builder
+    command: ["pnpm", "--filter", "@workspace/db", "run", "push"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - app_network
 
   api:
     build:
@@ -26,11 +46,13 @@ services:
     env_file:
       - .env
     depends_on:
-      - postgres
+      db-migrate:
+        condition: service_completed_successfully
     ports:
       - "3000:3000"
     networks:
       - app_network
+
 
   frontend:
     build:
@@ -44,7 +66,6 @@ services:
       - "8082:80"
     networks:
       - app_network
-
 volumes:
   pgdata:
 

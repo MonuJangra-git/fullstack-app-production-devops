@@ -414,15 +414,12 @@ CORS_ALLOWED_ORIGINS=http://localhost:8080
 git clone <repo-url>
 cd taskflow
 
-# 2. Create your environment file
-cp .env.docker.example .env.docker
-# Fill in your actual secrets in .env.docker
+# 2. Create and configure your environment file
+cp .env.example .env
+# Set your database credentials and required secrets in .env
 
-# 3. Run database migrations
-docker compose run --rm api node dist/migrate.mjs
-
-# 4. Start everything
-docker compose --env-file .env.docker up -d --build
+# 3. Start everything; the db-migrate service applies the schema before the API starts
+docker compose up -d --build
 ```
 
 ---
