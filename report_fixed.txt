@@ -1,0 +1,54 @@
+SECURITY REMEDIATION SUMMARY
+============================
+
+Input report: report.txt
+
+Changes made
+------------
+
+1. API container base and runtime
+   - Replaced node:22-bullseye with node:22-bookworm-slim in both API image
+     stages to stop inheriting the reported Debian 11 package set.
+   - Removed npm, npx, and the global npm installation from the final runtime
+     image. The API starts with Node directly and does not need npm at runtime;
+     this removes bundled npm dependencies such as pacote, sigstore, and tar.
+   - Enabled Corepack before switching to the unprivileged builder user and
+     copied workspace files with appuser ownership so the non-root install
+     succeeds.
+
+2. Vulnerable JavaScript dependencies
+   - Updated Orval from ^8.20.0 to ^8.22.0; the refreshed lockfile resolves
+     Orval 8.52.0, above the report's stated fixes for CVE-2026-62681 and
+     CVE-2026-62680.
+   - Pinned proxy-addr to 2.0.8, fixing CVE-2026-90711.
+   - Updated http-proxy-middleware to 4.2.2, covering the reported HIGH and
+     MEDIUM advisories.
+   - Refreshed the lockfile to patched versions where available, including
+     body-parser 2.4.0, browserslist 4.28.7, cross-spawn 7.1.1,
+     esbuild 0.28.1, fast-uri 3.1.7, js-yaml 4.3.2, nanoid 3.3.18,
+     picomatch 4.0.4, postcss 8.5.18, qs 6.16.1, source-map-js 1.2.2,
+     and Vite 7.3.8. Workspace overrides cover other affected transitive
+     package versions from the report when those packages are present.
+   - Configured Orval to generate React Query v5 and Zod v3-compatible
+     output, then regenerated the API client and schemas.
+
+Validation
+----------
+
+- API Docker image builds successfully using the frozen lockfile.
+- Confirmed the final API image runs Node and has no npm or npx executable.
+- Orval code generation completed successfully.
+- `pnpm run typecheck` passed for libraries, API server, taskflow,
+  mockup-sandbox, and scripts.
+
+Remaining verification
+----------------------
+
+The original report identified 13,053 Debian 11 OS-package findings, and
+several advisories did not list a fixed version. The image now uses Debian 12
+slim and no longer includes global npm, but this report was not regenerated
+against the new image. A fresh vulnerability scan is required to confirm the
+remaining OS and package findings and to verify the advisories whose fixes
+were not listed in report.txt. The proxy-addr finding was also conditional
+because the API does not enable Express trust proxy; the dependency was
+updated regardless.

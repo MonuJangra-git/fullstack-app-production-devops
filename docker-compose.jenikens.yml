@@ -7,9 +7,9 @@ services:
       - "50000:50000"
     volumes:
       - jenkins_home:/var/jenkins_home
-    networks:
-      - app_network
+    # networks:
+    #   - app_network
 volumes:
   jenkins_home:
-networks:
-  app_network:
+# networks:
+#   app_network:
